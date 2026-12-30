@@ -344,12 +344,10 @@ const PRESETS={
   top:{speed:16,spin:7,freq:45,balls:120,osc:false,amp:5},
   block:{speed:20,spin:-6,freq:60,balls:90,osc:true,amp:3}
 };
-/* Web Bluetooth exige des UUID 128 bits complets (ou des noms standard) :
-   tout alias 16 bits est étendu avec la Base UUID Bluetooth. */
 const BASE_UUID='-0000-1000-8000-00805f9b34fb';
 const fullUuid=u=>/^[0-9a-f]{4}$/.test(u)?'0000'+u+BASE_UUID:u.toLowerCase();
 const SERVICES=['fff0','ffe0','fff5','ff00','ae00','ffb0',
-  '6e400001-b5a3-f393-e0a9-e50e24dcca9e','180a','180f','1800','1801'].map(fullUuid);
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e','180a','180f'].map(fullUuid);
 const S={
   mode:'idle',demo:false,busy:false,sound:true,
   device:null,server:null,writeChar:null,notifyChar:null,chars:[],extra:null,
@@ -357,6 +355,8 @@ const S={
   ticker:null,prev:0,nextBall:0,phase:0,wake:null,
   totals:{balls:0,sessions:0},hist:[],audio:null
 };
+let bleAbort=null,connToken=0;
+const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error(msg)),ms))]);
 
 /* ---------- persistance ---------- */
 try{const d=JSON.parse(localStorage.getItem(LS)||'{}');
@@ -393,7 +393,7 @@ function toast(msg,cls=''){
   setTimeout(()=>{t.classList.add('bye');setTimeout(()=>t.remove(),320)},2600);
 }
 
-/* ---------- audio (lié aux événements visibles) ---------- */
+/* ---------- audio ---------- */
 function ac(){if(!S.audio){try{S.audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
   if(S.audio&&S.audio.state==='suspended')S.audio.resume();return S.audio}
 function beep(f,d=.06,type='triangle',g=.12,when=0){
@@ -440,25 +440,47 @@ function pick(chars,prop,prefs){
   for(const p of prefs){const f=ok.find(c=>c.uuid.includes(p));if(f)return f}
   return ok[0]||null;
 }
+function cancelConnect(silent){
+  connToken++;
+  if(bleAbort){try{bleAbort.abort()}catch(e){}}
+  try{S.device?.gatt?.disconnect()}catch(e){}
+  cleanup();S.device=null;S.busy=false;
+  if(!silent)log('EVT','Connexion annulée');
+  render();
+}
 async function connect(){
-  if(S.busy)return;
+  if(S.busy){cancelConnect();return}
   if(S.mode!=='idle'){disconnect();return}
   if(!navigator.bluetooth){$('banner').classList.add('show');toast('Web Bluetooth indisponible','warn');return}
-  S.busy=true;render();log('EVT','Sélection de l\'appareil…');
+  try{
+    if(navigator.bluetooth.getAvailability&&!await navigator.bluetooth.getAvailability()){
+      log('ERR','Bluetooth désactivé ou indisponible sur ce téléphone');
+      toast('Active le Bluetooth du téléphone','warn');return;
+    }
+  }catch(e){}
+  const my=++connToken;
+  S.busy=true;render();
+  log('EVT','Sélection de l\'appareil… (fenêtre Bluetooth de Chrome)');
+  log('EVT','Liste vide ? Active le Bluetooth, autorise « Appareils à proximité » (Android 12+) ou la position (Android ≤11). Appuie sur ANNULER ✕ pour sortir.');
+  bleAbort=new AbortController();
+  const to=setTimeout(()=>{log('ERR','Délai dépassé (60 s) — réessaie');cancelConnect(true)},60000);
   try{
     const opt=[...new Set(S.extra?[...SERVICES,S.extra]:SERVICES)];
-    S.device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:opt});
+    S.device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:opt,signal:bleAbort.signal});
+    if(my!==connToken){try{S.device.gatt.disconnect()}catch(e){}return}
     S.device.addEventListener('gattserverdisconnected',onLost);
-    log('EVT','Appareil : '+S.device.name);
-    S.server=await S.device.gatt.connect();
+    log('EVT','Appareil : '+(S.device.name||'sans nom')+' — connexion GATT…');
+    S.server=await withTimeout(S.device.gatt.connect(),15000,'Connexion GATT trop lente (15 s) — rapproche le robot et réessaie');
+    if(my!==connToken){try{S.device.gatt.disconnect()}catch(e){}return}
     log('OK','GATT connecté');
     S.chars=[];
-    const svcs=await S.server.getPrimaryServices();
+    const svcs=await withTimeout(S.server.getPrimaryServices(),12000,'Découverte des services trop lente (12 s)');
     for(const sv of svcs){
       const cs=await sv.getCharacteristics();
       for(const c of cs)S.chars.push({uuid:c.uuid,svc:sv.uuid,props:c.properties,char:c});
       log('EVT','Service '+short(sv.uuid)+' · '+cs.length+' caractéristiques');
     }
+    if(my!==connToken){try{S.device.gatt.disconnect()}catch(e){}return}
     if(!S.chars.length){log('ERR','Aucun service accessible — ajoute son UUID dans Protocole puis reconnecte');toast('Découverte vide : ajoute l\'UUID du service','warn');$('proto').open=true}
     fillSelects();
     const w=pick(S.chars,'write',[NUS_RX,'ffe1','fff2','fff1']);
@@ -468,13 +490,14 @@ async function connect(){
     await readMeta();
     S.mode='ready';S.demo=false;
     log('OK','Prêt — TX:'+(w?short(w.uuid):'aucun')+' RX:'+(n?short(n.uuid):'aucun'));
-    toast('Connecté à '+S.device.name,'ok');sndStart();
+    toast('Connecté à '+(S.device.name||'Nova'),'ok');sndStart();
   }catch(e){
-    if(e.name==='NotFoundError'){log('EVT','Sélection annulée')}
-    else{log('ERR',e.message);toast('Connexion échouée : '+e.message,'err')}
-    cleanup();
-  }
-  S.busy=false;render();
+    if(my!==connToken){try{S.device?.gatt?.disconnect()}catch(_){}cleanup();S.device=null;return}
+    if(e.name==='NotFoundError'||e.name==='AbortError'){log('EVT','Sélection annulée')}
+    else{log('ERR',e.message);toast('Connexion échouée : '+e.message,'err');try{S.device?.gatt?.disconnect()}catch(_){}}
+    cleanup();S.device=null;
+  }finally{clearTimeout(to)}
+  if(my===connToken){bleAbort=null;S.busy=false;render()}
 }
 async function subscribe(n){
   if(S.notifyChar){try{S.notifyChar.removeEventListener('characteristicvaluechanged',onRx);await S.notifyChar.stopNotifications()}catch(e){}}
@@ -507,7 +530,7 @@ function fillSelects(){
     }
   }
 }
-function onLost(){log('ERR','Robot déconnecté');toast('Connexion perdue','warn');cleanup();S.mode='idle';render()}
+function onLost(){log('ERR','Robot déconnecté');toast('Connexion perdue','warn');cleanup();S.device=null;S.mode='idle';render()}
 function cleanup(){
   stopTicker();releaseWake();
   if(S.device){try{S.device.removeEventListener('gattserverdisconnected',onLost)}catch(e){}}
@@ -515,6 +538,8 @@ function cleanup(){
   S.writeChar=null;S.notifyChar=null;S.chars=[];S.exact=false;S.server=null;
 }
 function disconnect(){
+  connToken++;
+  if(bleAbort){try{bleAbort.abort()}catch(e){}}
   const d=S.device;cleanup();
   if(d){try{d.gatt.disconnect()}catch(e){}}
   S.device=null;S.demo=false;S.mode='idle';
@@ -524,7 +549,7 @@ function disconnect(){
 /* ---------- démo ---------- */
 function demo(on){
   if(on){
-    cleanup();S.demo=true;S.mode='ready';S.device={name:'Nova S Pro · démo'};
+    connToken++;cleanup();S.demo=true;S.mode='ready';S.device={name:'Nova S Pro · démo'};
     $('pName').textContent=S.device.name;$('pFw').textContent='simulé';$('pBat').textContent='—';
     log('OK','Mode démo actif — aucun envoi BLE réel');toast('Mode démo','ok');
   }else disconnect();
@@ -600,7 +625,7 @@ function counters(){
 function render(){
   const pill=$('pill'),st=$('stLabel');
   pill.className='pill';
-  if(S.busy){pill.classList.add('busy');pill.textContent='CONNEXION…'}
+  if(S.busy){pill.classList.add('busy');pill.textContent='ANNULER ✕'}
   else if(S.demo){pill.classList.add('demo');pill.textContent='DÉMO ✕'}
   else if(S.mode!=='idle'){pill.classList.add('on');pill.textContent='● '+(S.device?.name||'CONNECTÉ')}
   else pill.textContent='CONNECTER';
@@ -640,7 +665,7 @@ function renderHist(){
 function applySet(patch){Object.assign(S.set,patch);renderSet();save();queueParams()}
 
 /* ---------- bindings ---------- */
-$('pill').onclick=()=>S.demo?demo(false):connect();
+$('pill').onclick=()=>{if(S.busy){cancelConnect();return}S.demo?demo(false):connect()};
 $('bStart').onclick=start;$('bPause').onclick=pause;$('bStop').onclick=()=>stop();
 $('bSound').onclick=()=>{S.sound=!S.sound;save();render();if(S.sound)beep(880,.06)};
 $('bDemo').onclick=()=>demo(!S.demo);
