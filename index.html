@@ -314,7 +314,7 @@ footer button{background:none;border:none;color:var(--ball);cursor:pointer;font-
     <div class="prow"><label>CARACTÉRISTIQUE D'ÉCRITURE (TX)</label><select id="selWrite"></select></div>
     <div class="prow"><label>CARACTÉRISTIQUE DE NOTIFICATION (RX)</label><select id="selNotify"></select></div>
     <div class="prow"><label>UUID DE SERVICE SUPPLÉMENTAIRE (si découverte vide)</label>
-      <div class="xrow"><input type="text" id="extraUuid" placeholder="0000xxxx-0000-1000-8000-00805f9b34fb" spellcheck="false">
+      <div class="xrow"><input type="text" id="extraUuid" placeholder="fff0 ou 0000fff0-0000-1000-8000-00805f9b34fb" spellcheck="false">
       <button id="bExtra">RECONNECTER</button></div></div>
     <p class="note">Trames par défaut : <b>AA 55 | cmd | len | payload | checksum</b> (cmd 01 lancer, 02 pause, 03 stop, 10 réglages), issues du reverse engineering communautaire du Nova S Pro. Les canaux sont auto-détectés ; si ton firmware diffère, remappe les caractéristiques ci-dessus et utilise l'envoi brut — chaque octet émis/reçu est visible dans la console.</p>
   </details>
@@ -344,7 +344,12 @@ const PRESETS={
   top:{speed:16,spin:7,freq:45,balls:120,osc:false,amp:5},
   block:{speed:20,spin:-6,freq:60,balls:90,osc:true,amp:3}
 };
-const SERVICES=['fff0','ffe0','fff5','ff00','6e400001-b5a3-f393-e0a9-e50e24dcca9e','180a','180f','1800','1801'];
+/* Web Bluetooth exige des UUID 128 bits complets (ou des noms standard) :
+   tout alias 16 bits est étendu avec la Base UUID Bluetooth. */
+const BASE_UUID='-0000-1000-8000-00805f9b34fb';
+const fullUuid=u=>/^[0-9a-f]{4}$/.test(u)?'0000'+u+BASE_UUID:u.toLowerCase();
+const SERVICES=['fff0','ffe0','fff5','ff00','ae00','ffb0',
+  '6e400001-b5a3-f393-e0a9-e50e24dcca9e','180a','180f','1800','1801'].map(fullUuid);
 const S={
   mode:'idle',demo:false,busy:false,sound:true,
   device:null,server:null,writeChar:null,notifyChar:null,chars:[],extra:null,
@@ -415,9 +420,10 @@ const paramsPayload=()=>{
 async function send(bytes,label){
   if(S.demo){log('TX','[démo] '+hex(bytes)+' · '+label);return}
   if(!S.writeChar){log('ERR','Pas de canal TX — connecte le robot');return}
+  const c=S.writeChar;
   try{
-    if(S.writeChar.properties.write)await S.writeChar.writeValueWithResponse(bytes);
-    else await S.writeChar.writeValueWithoutResponse(bytes);
+    if(c.properties.write)await(c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes));
+    else await(c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValue(bytes));
     log('TX',hex(bytes)+' · '+label);
   }catch(e){log('ERR','Échec écriture : '+e.message);toast('Échec d\'envoi BLE','err')}
 }
@@ -428,7 +434,9 @@ let pT;const queueParams=()=>{clearTimeout(pT);pT=setTimeout(()=>{if(S.mode==='r
 const NUS_RX='6e400002',NUS_TX='6e400003';
 const short=u=>u.startsWith('0000')?u.slice(4,8):u.slice(0,8);
 function pick(chars,prop,prefs){
-  const ok=chars.filter(c=>c.props[prop]||c.props[prop+'WithoutResponse']&&prop==='write');
+  const ok=chars.filter(c=>prop==='write'
+    ?(c.props.write||c.props.writeWithoutResponse)
+    :(c.props.notify||c.props.indicate));
   for(const p of prefs){const f=ok.find(c=>c.uuid.includes(p));if(f)return f}
   return ok[0]||null;
 }
@@ -438,7 +446,7 @@ async function connect(){
   if(!navigator.bluetooth){$('banner').classList.add('show');toast('Web Bluetooth indisponible','warn');return}
   S.busy=true;render();log('EVT','Sélection de l\'appareil…');
   try{
-    const opt=[...SERVICES];if(S.extra)opt.push(S.extra);
+    const opt=[...new Set(S.extra?[...SERVICES,S.extra]:SERVICES)];
     S.device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:opt});
     S.device.addEventListener('gattserverdisconnected',onLost);
     log('EVT','Appareil : '+S.device.name);
@@ -463,7 +471,8 @@ async function connect(){
     toast('Connecté à '+S.device.name,'ok');sndStart();
   }catch(e){
     if(e.name==='NotFoundError'){log('EVT','Sélection annulée')}
-    else{log('ERR',e.message);toast('Connexion échouée : '+e.message,'err');cleanup()}
+    else{log('ERR',e.message);toast('Connexion échouée : '+e.message,'err')}
+    cleanup();
   }
   S.busy=false;render();
 }
@@ -475,7 +484,7 @@ async function subscribe(n){
   log('OK','Notifications actives sur '+short(n.uuid));
 }
 function onRx(e){
-  const d=new Uint8Array(e.target.value.buffer);
+  const v=e.target.value,d=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
   log('RX',hex(d));
   if(d.length>=6&&d[0]===0xAA&&d[1]===0x55&&d[2]===0x90){
     S.sess.balls=d[4]|(d[5]<<8);S.exact=true;counters();
@@ -501,13 +510,14 @@ function fillSelects(){
 function onLost(){log('ERR','Robot déconnecté');toast('Connexion perdue','warn');cleanup();S.mode='idle';render()}
 function cleanup(){
   stopTicker();releaseWake();
+  if(S.device){try{S.device.removeEventListener('gattserverdisconnected',onLost)}catch(e){}}
   if(S.notifyChar){try{S.notifyChar.removeEventListener('characteristicvaluechanged',onRx)}catch(e){}}
-  S.writeChar=null;S.notifyChar=null;S.chars=[];S.exact=false;
+  S.writeChar=null;S.notifyChar=null;S.chars=[];S.exact=false;S.server=null;
 }
 function disconnect(){
   const d=S.device;cleanup();
-  if(d){d.removeEventListener('gattserverdisconnected',onLost);try{d.gatt.disconnect()}catch(e){}}
-  S.device=null;S.server=null;S.demo=false;S.mode='idle';
+  if(d){try{d.gatt.disconnect()}catch(e){}}
+  S.device=null;S.demo=false;S.mode='idle';
   log('EVT','Déconnecté');render();
 }
 
@@ -663,7 +673,7 @@ $('selNotify').onchange=async e=>{const c=S.chars.find(x=>x.uuid===e.target.valu
 $('bExtra').onclick=()=>{
   const v=$('extraUuid').value.trim().toLowerCase();
   if(!/^[0-9a-f]{4}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)){toast('UUID invalide','err');return}
-  S.extra=v;disconnect();toast('Re-sélectionne ton Nova dans la liste');connect();
+  S.extra=fullUuid(v);disconnect();toast('Re-sélectionne ton Nova dans la liste');connect();
 };
 $('bExport').onclick=()=>{
   if(!S.hist.length){toast('Aucune séance à exporter','warn');return}
