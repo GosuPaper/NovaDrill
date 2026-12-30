@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071022">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nova Link — Nova S Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#071022; --bg2:#0a1a33; --surface:rgba(14,30,58,.86); --surface2:rgba(20,40,76,.7);
+  --line:rgba(120,165,255,.20); --line2:rgba(120,165,255,.38);
+  --table:#1b57c4; --table2:#123f8f;
+  --ball:#ff8a1e; --ball2:#ffb35c;
+  --txt:#eaf1ff; --mut:#8fa5cc; --dim:#5f739c;
+  --ok:#3ef08c; --warn:#ffc247; --err:#ff4d5e; --info:#39c6ff; --back:#4dd8ff; --mag:#ff4dd8;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+  --sans:'Space Grotesk',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--sans);color:var(--txt);background:var(--bg);
+  min-height:100vh;overflow-x:hidden;-webkit-tap-highlight-color:transparent;
+}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--table),var(--ball));border-radius:9px;border:2px solid var(--bg2)}
+::-webkit-scrollbar-thumb:hover{background:var(--ball)}
+*{scrollbar-width:thin;scrollbar-color:var(--table) var(--bg2)}
+
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
+  radial-gradient(120% 90% at 50% -10%,var(--bg2),var(--bg) 60%)}
+.blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:drift 26s ease-in-out infinite alternate}
+.b1{width:60vw;height:60vw;left:-18vw;top:-12vw;background:radial-gradient(circle,var(--table),transparent 70%)}
+.b2{width:46vw;height:46vw;right:-14vw;top:26vh;background:radial-gradient(circle,rgba(255,138,30,.55),transparent 70%);animation-delay:-8s}
+.b3{width:50vw;height:50vw;left:8vw;bottom:-20vw;background:radial-gradient(circle,rgba(57,198,255,.4),transparent 70%);animation-delay:-16s}
+@keyframes drift{to{transform:translate(6vw,-5vh) scale(1.15)}}
+.grain{position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E")}
+
+header{
+  position:fixed;top:0;left:0;right:0;z-index:50;height:60px;
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:rgba(7,16,34,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;letter-spacing:.06em;font-size:15px}
+.logo svg{filter:drop-shadow(0 0 8px rgba(255,138,30,.7))}
+.logo em{font-style:normal;color:var(--ball)}
+.spacer{flex:1}
+.pill{
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.04em;
+  padding:8px 13px;border-radius:99px;border:1px solid var(--line2);cursor:pointer;
+  background:var(--surface2);color:var(--mut);transition:.2s;max-width:46vw;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pill:active{transform:scale(.96)}
+.pill.on{color:#04140b;background:linear-gradient(135deg,var(--ok),#19c96f);border-color:transparent;box-shadow:0 0 16px rgba(62,240,140,.45)}
+.pill.busy{color:var(--warn);border-color:var(--warn);animation:blink 1s infinite}
+.pill.demo{color:#1a0b00;background:linear-gradient(135deg,var(--ball),var(--ball2));border-color:transparent;box-shadow:0 0 16px rgba(255,138,30,.45)}
+@keyframes blink{50%{opacity:.5}}
+.iconbtn{
+  width:38px;height:38px;border-radius:12px;border:1px solid var(--line2);cursor:pointer;
+  background:var(--surface2);color:var(--txt);font-size:16px;display:grid;place-items:center;transition:.2s;
+}
+.iconbtn:active{transform:scale(.92)}
+.iconbtn.off{color:var(--dim)}
+
+main{max-width:560px;margin:0 auto;padding:76px 14px 40px;display:flex;flex-direction:column;gap:14px}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;
+  box-shadow:0 12px 34px rgba(0,0,0,.35);animation:rise .6s cubic-bezier(.2,.8,.2,1) both;
+}
+.card:nth-of-type(2){animation-delay:.07s}.card:nth-of-type(3){animation-delay:.14s}
+.card:nth-of-type(4){animation-delay:.21s}.card:nth-of-type(5){animation-delay:.28s}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+h2{font-size:11px;font-weight:700;letter-spacing:.22em;color:var(--mut);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+
+.banner{display:none;background:linear-gradient(135deg,rgba(255,194,71,.14),rgba(255,77,94,.12));
+  border:1px solid rgba(255,194,71,.5);border-radius:16px;padding:13px 15px;font-size:13px;line-height:1.5;color:var(--warn)}
+.banner.show{display:block;animation:rise .5s both}
+.banner button{margin-top:9px;width:100%;padding:10px;border-radius:11px;border:none;cursor:pointer;
+  font-family:var(--sans);font-weight:700;font-size:13px;color:#1a0b00;background:linear-gradient(135deg,var(--ball),var(--ball2))}
+
+.state{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
+.state b{font-size:26px;font-weight:700;letter-spacing:.05em}
+.state b.run{color:var(--ok);text-shadow:0 0 18px rgba(62,240,140,.6)}
+.state b.pause{color:var(--warn)}
+.state span{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.tablewrap{position:relative;margin:4px 0 12px}
+.tablewrap svg{width:100%;display:block;border-radius:14px}
+#ball{transition:cx .28s cubic-bezier(.3,.7,.4,1),cy .28s}
+#pulse{opacity:0}
+#pulse.hit{animation:hit .5s ease-out}
+@keyframes hit{0%{opacity:.9;r:8}100%{opacity:0;r:30}}
+.counters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px}
+.ct{background:var(--surface2);border:1px solid var(--line);border-radius:13px;padding:10px 8px;text-align:center}
+.ct b{display:block;font-family:var(--mono);font-size:21px;font-weight:700;color:var(--ball2)}
+.ct span{font-size:10px;letter-spacing:.14em;color:var(--mut);text-transform:uppercase}
+.ct small{display:block;font-size:9px;color:var(--dim);font-family:var(--mono)}
+
+.transport{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:10px}
+.tbtn{
+  padding:17px 6px;border-radius:16px;border:none;cursor:pointer;font-family:var(--sans);
+  font-weight:700;font-size:15px;letter-spacing:.08em;color:#fff;transition:.15s;
+}
+.tbtn:active{transform:scale(.95)}
+.tbtn:disabled{opacity:.32;cursor:not-allowed;transform:none}
+#bStart{background:linear-gradient(135deg,var(--ball),var(--err));box-shadow:0 6px 22px rgba(255,110,40,.4);color:#1a0800}
+#bPause{background:linear-gradient(135deg,#d99a1b,var(--warn));color:#241a00}
+#bStop{background:linear-gradient(135deg,#c22736,var(--err))}
+
+.ctl{margin-bottom:15px}
+.ctl:last-child{margin-bottom:0}
+.ctl .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px}
+.ctl .lab label{font-size:13px;font-weight:500;color:var(--txt)}
+.ctl .lab output{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--ball2)}
+.ctl .lab output small{color:var(--dim);font-weight:400;font-size:10px;margin-left:5px}
+input[type=range]{width:100%;height:26px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:99px;background:var(--trk,linear-gradient(90deg,var(--table2),var(--table)))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-7.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,var(--ball2),var(--ball));border:2px solid #fff2;
+  box-shadow:0 0 12px rgba(255,138,30,.7);transition:transform .12s}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]::-moz-range-track{height:7px;border-radius:99px;background:var(--trk,linear-gradient(90deg,var(--table2),var(--table)))}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--ball);border:2px solid #fff2;box-shadow:0 0 12px rgba(255,138,30,.7)}
+input[type=range]:disabled{opacity:.3;cursor:not-allowed}
+#rSpin{--trk:linear-gradient(90deg,var(--back),#20304f 48%,#20304f 52%,var(--ball))}
+#rFreq{--trk:linear-gradient(90deg,var(--table2),var(--info))}
+#rBalls{--trk:linear-gradient(90deg,var(--table2),var(--mag))}
+#rAmp{--trk:linear-gradient(90deg,var(--table2),var(--ok))}
+.spinlab{display:flex;justify-content:space-between;font-size:9px;font-family:var(--mono);color:var(--dim);margin-top:2px}
+.spinlab i{font-style:normal;color:var(--back)}.spinlab em{font-style:normal;color:var(--ball)}
+
+.switchrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.switchrow label{font-size:13px;font-weight:500}
+.sw{position:relative;width:50px;height:28px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;z-index:2;margin:0}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#1a2c4e;border:1px solid var(--line2);transition:.2s}
+.sw i::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:.2s}
+.sw input:checked+i{background:linear-gradient(135deg,var(--table),var(--ok));border-color:transparent;box-shadow:0 0 12px rgba(62,240,140,.35)}
+.sw input:checked+i::after{left:25px;background:#fff}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip{
+  padding:9px 13px;border-radius:99px;border:1px solid var(--line2);cursor:pointer;
+  background:transparent;color:var(--mut);font-family:var(--sans);font-size:12px;font-weight:500;transition:.15s;
+}
+.chip:active{transform:scale(.94)}
+.chip.hot{color:#1a0800;background:linear-gradient(135deg,var(--ball),var(--ball2));border-color:transparent;font-weight:700}
+.chip.ghost{color:var(--info);border-color:rgba(57,198,255,.4)}
+
+.log{
+  height:172px;overflow-y:auto;background:#060d1d;border:1px solid var(--line);border-radius:13px;
+  padding:10px 12px;font-family:var(--mono);font-size:11px;line-height:1.75;
+}
+.log p{word-break:break-all;animation:rise .25s both}
+.tag{font-weight:700;padding:1px 6px;border-radius:5px;margin-right:7px;font-size:10px}
+.tTX{background:rgba(255,138,30,.18);color:var(--ball)}
+.tRX{background:rgba(57,198,255,.16);color:var(--info)}
+.tOK{background:rgba(62,240,140,.16);color:var(--ok)}
+.tEVT{background:rgba(120,165,255,.16);color:#9db9ff}
+.tERR{background:rgba(255,77,94,.18);color:var(--err)}
+.raw{display:flex;gap:8px;margin-top:10px}
+.raw input{
+  flex:1;min-width:0;background:#060d1d;border:1px solid var(--line2);border-radius:11px;color:var(--txt);
+  font-family:var(--mono);font-size:12px;padding:10px 12px;outline:none;
+}
+.raw input:focus{border-color:var(--ball);box-shadow:0 0 0 3px rgba(255,138,30,.15)}
+.raw button{padding:10px 16px;border-radius:11px;border:none;cursor:pointer;font-weight:700;font-family:var(--sans);
+  color:#04140b;background:linear-gradient(135deg,var(--info),var(--ok))}
+.raw button:active{transform:scale(.95)}
+
+details.card summary{cursor:pointer;list-style:none;display:flex;align-items:center}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary h2{flex:1;margin-bottom:0}
+details.card summary::after{content:'▾';color:var(--mut);transition:.2s}
+details.card[open] summary::after{transform:rotate(180deg)}
+details.card[open] summary{margin-bottom:13px}
+.prow{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+.prow label{font-size:11px;color:var(--mut);letter-spacing:.06em}
+.prow select,.prow input[type=text]{
+  background:#060d1d;border:1px solid var(--line2);border-radius:10px;color:var(--txt);
+  font-family:var(--mono);font-size:11px;padding:9px 10px;outline:none;width:100%;
+}
+.prow select:focus,.prow input:focus{border-color:var(--info)}
+.pmeta{font-family:var(--mono);font-size:11px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:11px}
+.pmeta b{color:var(--info)}
+.note{font-size:11px;line-height:1.55;color:var(--dim);border-left:2px solid var(--warn);padding-left:10px;margin-top:4px}
+.xrow{display:flex;gap:8px}.xrow input{flex:1;min-width:0}
+.xrow button{padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--info);cursor:pointer;font-family:var(--mono);font-size:11px;white-space:nowrap}
+
+.hist{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:11px}
+.hist li{display:flex;justify-content:space-between;gap:8px;background:var(--surface2);border:1px solid var(--line);
+  border-radius:11px;padding:9px 12px;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.hist li b{color:var(--ball2)}
+.hist .empty{justify-content:center;color:var(--dim);border-style:dashed}
+.tot{font-family:var(--mono);font-size:11px;color:var(--mut);margin-bottom:11px}
+.tot b{color:var(--ok)}
+.wide{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line2);cursor:pointer;
+  background:var(--surface2);color:var(--info);font-family:var(--sans);font-weight:700;font-size:13px;transition:.15s}
+.wide:active{transform:scale(.97)}
+
+footer{max-width:560px;margin:0 auto;padding:0 14px 34px;text-align:center;font-size:11px;color:var(--dim);line-height:1.7}
+footer button{background:none;border:none;color:var(--ball);cursor:pointer;font-family:var(--sans);font-size:11px;text-decoration:underline}
+
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;width:min(92vw,420px)}
+.toast{padding:12px 16px;border-radius:13px;font-size:13px;font-weight:500;color:#fff;
+  background:rgba(14,30,58,.95);border:1px solid var(--line2);backdrop-filter:blur(10px);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tin .3s cubic-bezier(.2,.9,.3,1.3) both}
+.toast.ok{border-color:var(--ok);color:var(--ok)}
+.toast.err{border-color:var(--err);color:var(--err)}
+.toast.warn{border-color:var(--warn);color:var(--warn)}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.9)}}
+.toast.bye{animation:tout .3s both}
+@keyframes tout{to{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grain"></div></div>
+
+<header>
+  <div class="logo">
+    <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#ff8a1e"/><path d="M5 8c4 3 10 3 14 0M5 16c4-3 10-3 14 0" stroke="#071022" stroke-width="1.4" fill="none"/></svg>
+    NOVA<em>LINK</em>
+  </div>
+  <div class="spacer"></div>
+  <button class="pill" id="pill" aria-live="polite">CONNECTER</button>
+  <button class="iconbtn" id="bSound" aria-label="Couper le son" aria-pressed="true">🔊</button>
+</header>
+
+<main>
+  <div class="banner" id="banner">
+    Web Bluetooth n'est pas disponible ici. Utilise <b>Chrome sur Android</b> (ou Bluefy sur iOS), via une page en HTTPS.
+    <button id="bBannerDemo">Essayer en mode démo →</button>
+  </div>
+
+  <section class="card">
+    <div class="state"><b id="stLabel">HORS LIGNE</b><span id="stDev">aucun appareil</span></div>
+    <div class="tablewrap">
+      <svg viewBox="0 0 300 168" aria-hidden="true">
+        <defs>
+          <linearGradient id="tg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#1b57c4"/><stop offset=".55" stop-color="#123f8f"/><stop offset="1" stop-color="#0d2f6e"/>
+          </linearGradient>
+          <radialGradient id="bg2" cx=".35" cy=".3" r="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset=".4" stop-color="#ff8a1e"/><stop offset="1" stop-color="#e05e00"/></radialGradient>
+        </defs>
+        <rect x="6" y="6" width="288" height="156" rx="12" fill="url(#tg)" stroke="#f2f6ff" stroke-width="2.5"/>
+        <line x1="150" y1="6" x2="150" y2="162" stroke="#f2f6ff" stroke-width="1.6" opacity=".85"/>
+        <line x1="6" y1="84" x2="294" y2="84" stroke="#f2f6ff" stroke-width="3" stroke-dasharray="5 4" opacity=".95"/>
+        <rect x="128" y="2" width="44" height="10" rx="4" fill="#0a1a33" stroke="#39c6ff" stroke-width="1.4"/>
+        <circle id="pulse" cx="150" cy="122" r="8" fill="none" stroke="#ffb35c" stroke-width="2.5"/>
+        <circle id="ball" cx="150" cy="122" r="7.5" fill="url(#bg2)" stroke="#fff" stroke-width="1" style="filter:drop-shadow(0 0 7px rgba(255,138,30,.9))"/>
+      </svg>
+    </div>
+    <div class="counters">
+      <div class="ct"><b id="cBalls">0</b><span>Balles</span><small id="cMode">—</small></div>
+      <div class="ct"><b id="cTime">0:00</b><span>Temps</span><small>actif</small></div>
+      <div class="ct"><b id="cFreq">40</b><span>B/min</span><small id="cInt">1.5 s</small></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="transport">
+      <button class="tbtn" id="bStart" disabled>LANCER</button>
+      <button class="tbtn" id="bPause" disabled>PAUSE</button>
+      <button class="tbtn" id="bStop" disabled>STOP</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Réglages en direct</h2>
+    <div class="ctl"><div class="lab"><label for="rSpeed">Vitesse</label><output id="vSpeed">12</output></div>
+      <input type="range" id="rSpeed" min="1" max="30" value="12"></div>
+    <div class="ctl"><div class="lab"><label for="rSpin">Effet</label><output id="vSpin">0</output></div>
+      <input type="range" id="rSpin" min="-10" max="10" value="0">
+      <div class="spinlab"><i>◂ coupé (backspin)</i><em>topspin ▸</em></div></div>
+    <div class="ctl"><div class="lab"><label for="rFreq">Fréquence</label><output id="vFreq">40 <small>balles/min</small></output></div>
+      <input type="range" id="rFreq" min="10" max="100" value="40"></div>
+    <div class="ctl"><div class="lab"><label for="rBalls">Balles par séance</label><output id="vBalls">60</output></div>
+      <input type="range" id="rBalls" min="0" max="300" step="10" value="60"></div>
+    <div class="switchrow"><label for="tOsc">Oscillation (latérale)</label>
+      <span class="sw"><input type="checkbox" id="tOsc"><i></i></span></div>
+    <div class="ctl"><div class="lab"><label for="rAmp">Amplitude oscillation</label><output id="vAmp">5</output></div>
+      <input type="range" id="rAmp" min="1" max="10" value="5" disabled></div>
+    <div class="chips">
+      <button class="chip" data-preset="warm">Échauffement</button>
+      <button class="chip" data-preset="top">Topspin</button>
+      <button class="chip" data-preset="block">Bloc</button>
+      <button class="chip ghost" id="bRand">🎲 Aléatoire</button>
+      <button class="chip ghost" id="bReset">↺ Défauts</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Console BLE</h2>
+    <div class="log" id="log" role="log"></div>
+    <div class="raw">
+      <input type="text" id="rawHex" placeholder="Envoi brut hex · ex : AA 55 01 00 01" spellcheck="false">
+      <button id="bSendRaw">ENVOYER</button>
+    </div>
+  </section>
+
+  <details class="card" id="proto">
+    <summary><h2>Protocole &amp; appareil</h2></summary>
+    <div class="pmeta"><span>Nom <b id="pName">—</b></span><span>Firmware <b id="pFw">—</b></span><span>Batterie <b id="pBat">—</b></span></div>
+    <div class="prow"><label>CARACTÉRISTIQUE D'ÉCRITURE (TX)</label><select id="selWrite"></select></div>
+    <div class="prow"><label>CARACTÉRISTIQUE DE NOTIFICATION (RX)</label><select id="selNotify"></select></div>
+    <div class="prow"><label>UUID DE SERVICE SUPPLÉMENTAIRE (si découverte vide)</label>
+      <div class="xrow"><input type="text" id="extraUuid" placeholder="0000xxxx-0000-1000-8000-00805f9b34fb" spellcheck="false">
+      <button id="bExtra">RECONNECTER</button></div></div>
+    <p class="note">Trames par défaut : <b>AA 55 | cmd | len | payload | checksum</b> (cmd 01 lancer, 02 pause, 03 stop, 10 réglages), issues du reverse engineering communautaire du Nova S Pro. Les canaux sont auto-détectés ; si ton firmware diffère, remappe les caractéristiques ci-dessus et utilise l'envoi brut — chaque octet émis/reçu est visible dans la console.</p>
+  </details>
+
+  <section class="card">
+    <h2>Séances</h2>
+    <p class="tot">Cumul : <b id="tBalls">0</b> balles · <b id="tSess">0</b> séances</p>
+    <ul class="hist" id="hist"></ul>
+    <button class="wide" id="bExport">⬇ Exporter les séances (CSV)</button>
+  </section>
+</main>
+
+<footer>
+  Menu ⋮ de Chrome → <b>Ajouter à l'écran d'accueil</b> pour l'installer comme une app.<br>
+  <button id="bDemo">Basculer en mode démo (sans robot)</button>
+</footer>
+<div id="toasts"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const LS='novalink.v1';
+const DEFAULTS={speed:12,spin:0,freq:40,balls:60,osc:false,amp:5};
+const PRESETS={
+  warm:{speed:8,spin:0,freq:25,balls:60,osc:false,amp:5},
+  top:{speed:16,spin:7,freq:45,balls:120,osc:false,amp:5},
+  block:{speed:20,spin:-6,freq:60,balls:90,osc:true,amp:3}
+};
+const SERVICES=['fff0','ffe0','fff5','ff00','6e400001-b5a3-f393-e0a9-e50e24dcca9e','180a','180f','1800','1801'];
+const S={
+  mode:'idle',demo:false,busy:false,sound:true,
+  device:null,server:null,writeChar:null,notifyChar:null,chars:[],extra:null,
+  set:{...DEFAULTS},sess:{balls:0,ms:0},exact:false,
+  ticker:null,prev:0,nextBall:0,phase:0,wake:null,
+  totals:{balls:0,sessions:0},hist:[],audio:null
+};
+
+/* ---------- persistance ---------- */
+try{const d=JSON.parse(localStorage.getItem(LS)||'{}');
+  if(d.set)S.set={...DEFAULTS,...d.set};
+  if(d.totals)S.totals=d.totals;
+  if(Array.isArray(d.hist))S.hist=d.hist;
+  if(typeof d.sound==='boolean')S.sound=d.sound;
+}catch(e){}
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{
+  try{localStorage.setItem(LS,JSON.stringify({set:S.set,totals:S.totals,hist:S.hist,sound:S.sound}))}catch(e){}
+},250)};
+
+/* ---------- PWA manifest + icône ---------- */
+const ICON='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#071022"/><circle cx="256" cy="256" r="150" fill="#ff8a1e"/><path d="M130 190c80 60 172 60 252 0M130 322c80-60 172-60 252 0" stroke="#071022" stroke-width="22" fill="none"/></svg>');
+const mf={name:'Nova Link',short_name:'Nova Link',start_url:location.href.split('#')[0],display:'standalone',
+  background_color:'#071022',theme_color:'#071022',icons:[{src:ICON,sizes:'any',type:'image/svg+xml',purpose:'any'}]};
+const ml=document.createElement('link');ml.rel='manifest';ml.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(ml);
+const al=document.createElement('link');al.rel='apple-touch-icon';al.href=ICON;document.head.appendChild(al);
+const fv=document.createElement('link');fv.rel='icon';fv.href=ICON;document.head.appendChild(fv);
+
+/* ---------- log / toast ---------- */
+const logEl=$('log');
+const hex=b=>Array.from(b).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+function log(tag,msg){
+  const p=document.createElement('p');
+  p.innerHTML='<span class="tag t'+tag+'">'+tag+'</span>'+msg.replace(/</g,'&lt;');
+  logEl.appendChild(p);
+  while(logEl.children.length>250)logEl.firstChild.remove();
+  logEl.scrollTop=logEl.scrollHeight;
+}
+function toast(msg,cls=''){
+  const t=document.createElement('div');t.className='toast '+cls;t.textContent=msg;
+  $('toasts').appendChild(t);
+  setTimeout(()=>{t.classList.add('bye');setTimeout(()=>t.remove(),320)},2600);
+}
+
+/* ---------- audio (lié aux événements visibles) ---------- */
+function ac(){if(!S.audio){try{S.audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+  if(S.audio&&S.audio.state==='suspended')S.audio.resume();return S.audio}
+function beep(f,d=.06,type='triangle',g=.12,when=0){
+  if(!S.sound)return;const c=ac();if(!c)return;
+  const o=c.createOscillator(),v=c.createGain(),t=c.currentTime+when;
+  o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,t);
+  v.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(v).connect(c.destination);o.start(t);o.stop(t+d+.02);
+}
+const sndBall=()=>beep(880,.05,'triangle',.09);
+const sndStart=()=>{beep(523,.09);beep(784,.12,'triangle',.12,.1)};
+const sndStop=()=>beep(196,.2,'sawtooth',.08);
+const sndDone=()=>{beep(659,.1);beep(880,.1,'triangle',.12,.11);beep(1175,.18,'triangle',.12,.22)};
+
+/* ---------- protocole ---------- */
+function frame(cmd,payload=[]){
+  const b=[0xAA,0x55,cmd,payload.length,...payload];
+  b.push(b.reduce((a,x)=>a+x,0)&0xFF);return new Uint8Array(b);
+}
+const paramsPayload=()=>{
+  const s=S.set,n=s.balls&0xFF,h=(s.balls>>8)&0xFF;
+  return [s.speed&0xFF,s.spin<0?256+s.spin:s.spin,s.freq&0xFF,n,h,s.osc?s.amp:0];
+};
+async function send(bytes,label){
+  if(S.demo){log('TX','[démo] '+hex(bytes)+' · '+label);return}
+  if(!S.writeChar){log('ERR','Pas de canal TX — connecte le robot');return}
+  try{
+    if(S.writeChar.properties.write)await S.writeChar.writeValueWithResponse(bytes);
+    else await S.writeChar.writeValueWithoutResponse(bytes);
+    log('TX',hex(bytes)+' · '+label);
+  }catch(e){log('ERR','Échec écriture : '+e.message);toast('Échec d\'envoi BLE','err')}
+}
+const sendParams=()=>send(frame(0x10,paramsPayload()),'réglages');
+let pT;const queueParams=()=>{clearTimeout(pT);pT=setTimeout(()=>{if(S.mode==='running')sendParams()},140)};
+
+/* ---------- BLE ---------- */
+const NUS_RX='6e400002',NUS_TX='6e400003';
+const short=u=>u.startsWith('0000')?u.slice(4,8):u.slice(0,8);
+function pick(chars,prop,prefs){
+  const ok=chars.filter(c=>c.props[prop]||c.props[prop+'WithoutResponse']&&prop==='write');
+  for(const p of prefs){const f=ok.find(c=>c.uuid.includes(p));if(f)return f}
+  return ok[0]||null;
+}
+async function connect(){
+  if(S.busy)return;
+  if(S.mode!=='idle'){disconnect();return}
+  if(!navigator.bluetooth){$('banner').classList.add('show');toast('Web Bluetooth indisponible','warn');return}
+  S.busy=true;render();log('EVT','Sélection de l\'appareil…');
+  try{
+    const opt=[...SERVICES];if(S.extra)opt.push(S.extra);
+    S.device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:opt});
+    S.device.addEventListener('gattserverdisconnected',onLost);
+    log('EVT','Appareil : '+S.device.name);
+    S.server=await S.device.gatt.connect();
+    log('OK','GATT connecté');
+    S.chars=[];
+    const svcs=await S.server.getPrimaryServices();
+    for(const sv of svcs){
+      const cs=await sv.getCharacteristics();
+      for(const c of cs)S.chars.push({uuid:c.uuid,svc:sv.uuid,props:c.properties,char:c});
+      log('EVT','Service '+short(sv.uuid)+' · '+cs.length+' caractéristiques');
+    }
+    if(!S.chars.length){log('ERR','Aucun service accessible — ajoute son UUID dans Protocole puis reconnecte');toast('Découverte vide : ajoute l\'UUID du service','warn');$('proto').open=true}
+    fillSelects();
+    const w=pick(S.chars,'write',[NUS_RX,'ffe1','fff2','fff1']);
+    const n=pick(S.chars,'notify',[NUS_TX,'ffe1','fff1','fff2']);
+    if(w){S.writeChar=w.char;$('selWrite').value=w.uuid}
+    if(n)await subscribe(n);
+    await readMeta();
+    S.mode='ready';S.demo=false;
+    log('OK','Prêt — TX:'+(w?short(w.uuid):'aucun')+' RX:'+(n?short(n.uuid):'aucun'));
+    toast('Connecté à '+S.device.name,'ok');sndStart();
+  }catch(e){
+    if(e.name==='NotFoundError'){log('EVT','Sélection annulée')}
+    else{log('ERR',e.message);toast('Connexion échouée : '+e.message,'err');cleanup()}
+  }
+  S.busy=false;render();
+}
+async function subscribe(n){
+  if(S.notifyChar){try{S.notifyChar.removeEventListener('characteristicvaluechanged',onRx);await S.notifyChar.stopNotifications()}catch(e){}}
+  S.notifyChar=n.char;$('selNotify').value=n.uuid;
+  n.char.addEventListener('characteristicvaluechanged',onRx);
+  await n.char.startNotifications();
+  log('OK','Notifications actives sur '+short(n.uuid));
+}
+function onRx(e){
+  const d=new Uint8Array(e.target.value.buffer);
+  log('RX',hex(d));
+  if(d.length>=6&&d[0]===0xAA&&d[1]===0x55&&d[2]===0x90){
+    S.sess.balls=d[4]|(d[5]<<8);S.exact=true;counters();
+  }
+}
+async function readMeta(){
+  $('pName').textContent=S.device?.name||'—';
+  const find=u=>S.chars.find(c=>c.uuid.includes(u)&&c.props.read);
+  try{const f=find('2a26');if(f)$('pFw').textContent=new TextDecoder().decode(await f.char.readValue())}catch(e){}
+  try{const b=find('2a19');if(b)$('pBat').textContent=(await b.char.readValue()).getUint8(0)+' %'}catch(e){}
+}
+function fillSelects(){
+  for(const [sel,prop] of [[$('selWrite'),'write'],[$('selNotify'),'notify']]){
+    sel.innerHTML='<option value="">— aucun —</option>';
+    for(const c of S.chars){
+      if(prop==='write'&&!c.props.write&&!c.props.writeWithoutResponse)continue;
+      if(prop==='notify'&&!c.props.notify&&!c.props.indicate)continue;
+      const o=document.createElement('option');o.value=c.uuid;
+      o.textContent=short(c.svc)+' / '+short(c.uuid);sel.appendChild(o);
+    }
+  }
+}
+function onLost(){log('ERR','Robot déconnecté');toast('Connexion perdue','warn');cleanup();S.mode='idle';render()}
+function cleanup(){
+  stopTicker();releaseWake();
+  if(S.notifyChar){try{S.notifyChar.removeEventListener('characteristicvaluechanged',onRx)}catch(e){}}
+  S.writeChar=null;S.notifyChar=null;S.chars=[];S.exact=false;
+}
+function disconnect(){
+  const d=S.device;cleanup();
+  if(d){d.removeEventListener('gattserverdisconnected',onLost);try{d.gatt.disconnect()}catch(e){}}
+  S.device=null;S.server=null;S.demo=false;S.mode='idle';
+  log('EVT','Déconnecté');render();
+}
+
+/* ---------- démo ---------- */
+function demo(on){
+  if(on){
+    cleanup();S.demo=true;S.mode='ready';S.device={name:'Nova S Pro · démo'};
+    $('pName').textContent=S.device.name;$('pFw').textContent='simulé';$('pBat').textContent='—';
+    log('OK','Mode démo actif — aucun envoi BLE réel');toast('Mode démo','ok');
+  }else disconnect();
+  render();
+}
+
+/* ---------- séance ---------- */
+const interval=()=>60000/S.set.freq;
+function stopTicker(){if(S.ticker){clearInterval(S.ticker);S.ticker=null}}
+async function start(){
+  if(S.mode!=='ready'&&S.mode!=='paused')return;
+  ac();
+  const resume=S.mode==='paused';
+  if(!resume){S.sess={balls:0,ms:0};S.exact=false}
+  await sendParams();
+  await send(frame(0x01),resume?'reprendre':'lancer');
+  S.mode='running';S.prev=performance.now();S.nextBall=S.prev+interval();
+  stopTicker();S.ticker=setInterval(tick,100);
+  requestWake();sndStart();counters();render();
+  log('OK',resume?'Séance reprise':'Séance lancée');
+}
+function tick(){
+  const now=performance.now();S.sess.ms+=now-S.prev;S.prev=now;
+  let guard=0;
+  while(now>=S.nextBall&&guard++<4){
+    if(S.set.balls>0&&S.sess.balls>=S.set.balls){finish();return}
+    throwBall();S.nextBall+=interval();
+  }
+  counters();
+}
+function throwBall(){
+  if(!S.exact)S.sess.balls++;
+  S.totals.balls++;save();
+  S.phase+=S.set.osc?0.9:0;
+  const cx=S.set.osc?150+Math.sin(S.phase)*(S.set.amp*11):150;
+  const cy=112+Math.random()*26;
+  const b=$('ball'),p=$('pulse');
+  b.setAttribute('cx',cx);b.setAttribute('cy',cy);
+  p.setAttribute('cx',cx);p.setAttribute('cy',cy);
+  p.classList.remove('hit');void p.getBoundingClientRect();p.classList.add('hit');
+  sndBall();
+}
+function pause(){
+  if(S.mode!=='running')return;
+  stopTicker();releaseWake();send(frame(0x02),'pause');
+  S.mode='paused';beep(440,.1);render();log('EVT','Pause');
+}
+function finish(){toast('Séance terminée 🏓','ok');sndDone();stop(true)}
+function stop(auto=false){
+  if(S.mode!=='running'&&S.mode!=='paused')return;
+  stopTicker();releaseWake();send(frame(0x03),'stop');
+  if(S.sess.balls>0||S.sess.ms>5000){
+    S.hist.unshift({d:Date.now(),balls:S.sess.balls,ms:Math.round(S.sess.ms),...S.set});
+    S.hist=S.hist.slice(0,10);S.totals.sessions++;save();renderHist();
+  }
+  S.sess={balls:0,ms:0};S.exact=false;S.mode=S.demo||S.server?'ready':'idle';
+  if(!auto)sndStop();
+  counters();render();log('EVT','Séance arrêtée et enregistrée');
+}
+async function requestWake(){try{if('wakeLock'in navigator)S.wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function releaseWake(){if(S.wake){try{S.wake.release()}catch(e){}S.wake=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.mode==='running')requestWake()});
+
+/* ---------- UI ---------- */
+const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function counters(){
+  $('cBalls').textContent=S.sess.balls;
+  $('cTime').textContent=fmt(S.sess.ms);
+  $('cFreq').textContent=S.set.freq;
+  $('cInt').textContent=(60/S.set.freq).toFixed(1)+' s';
+  $('cMode').textContent=S.demo?'démo':S.exact?'compté robot':'estimé';
+}
+function render(){
+  const pill=$('pill'),st=$('stLabel');
+  pill.className='pill';
+  if(S.busy){pill.classList.add('busy');pill.textContent='CONNEXION…'}
+  else if(S.demo){pill.classList.add('demo');pill.textContent='DÉMO ✕'}
+  else if(S.mode!=='idle'){pill.classList.add('on');pill.textContent='● '+(S.device?.name||'CONNECTÉ')}
+  else pill.textContent='CONNECTER';
+  st.className=S.mode==='running'?'run':S.mode==='paused'?'pause':'';
+  st.textContent={idle:'HORS LIGNE',ready:'PRÊT',running:'EN COURS',paused:'PAUSE'}[S.mode]||'HORS LIGNE';
+  $('stDev').textContent=S.device?.name||'aucun appareil';
+  $('bStart').disabled=!(S.mode==='ready'||S.mode==='paused');
+  $('bStart').textContent=S.mode==='paused'?'REPRENDRE':'LANCER';
+  $('bPause').disabled=S.mode!=='running';
+  $('bStop').disabled=!(S.mode==='running'||S.mode==='paused');
+  $('bSound').textContent=S.sound?'🔊':'🔇';
+  $('bSound').classList.toggle('off',!S.sound);
+  $('bSound').setAttribute('aria-pressed',S.sound);
+  $('bDemo').textContent=S.demo?'Quitter le mode démo':'Basculer en mode démo (sans robot)';
+  counters();
+}
+function renderSet(){
+  $('rSpeed').value=S.set.speed;$('vSpeed').textContent=S.set.speed;
+  $('rSpin').value=S.set.spin;$('vSpin').textContent=(S.set.spin>0?'+':'')+S.set.spin;
+  $('rFreq').value=S.set.freq;$('vFreq').innerHTML=S.set.freq+' <small>balles/min</small>';
+  $('rBalls').value=S.set.balls;$('vBalls').textContent=S.set.balls===0?'∞':S.set.balls;
+  $('tOsc').checked=S.set.osc;$('rAmp').disabled=!S.set.osc;
+  $('rAmp').value=S.set.amp;$('vAmp').textContent=S.set.amp;
+  counters();
+}
+function renderHist(){
+  $('tBalls').textContent=S.totals.balls;$('tSess').textContent=S.totals.sessions;
+  const ul=$('hist');ul.innerHTML='';
+  if(!S.hist.length){ul.innerHTML='<li class="empty">Aucune séance — lance-toi !</li>';return}
+  for(const h of S.hist){
+    const li=document.createElement('li');
+    const d=new Date(h.d);
+    li.innerHTML='<span>'+d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</span><span><b>'+h.balls+'</b> balles · '+fmt(h.ms)+' · v'+h.speed+'</span>';
+    ul.appendChild(li);
+  }
+}
+function applySet(patch){Object.assign(S.set,patch);renderSet();save();queueParams()}
+
+/* ---------- bindings ---------- */
+$('pill').onclick=()=>S.demo?demo(false):connect();
+$('bStart').onclick=start;$('bPause').onclick=pause;$('bStop').onclick=()=>stop();
+$('bSound').onclick=()=>{S.sound=!S.sound;save();render();if(S.sound)beep(880,.06)};
+$('bDemo').onclick=()=>demo(!S.demo);
+$('bBannerDemo').onclick=()=>{$('banner').classList.remove('show');demo(true)};
+$('rSpeed').oninput=e=>applySet({speed:+e.target.value});
+$('rSpin').oninput=e=>applySet({spin:+e.target.value});
+$('rFreq').oninput=e=>{applySet({freq:+e.target.value});if(S.mode==='running')S.nextBall=performance.now()+interval()};
+$('rBalls').oninput=e=>applySet({balls:+e.target.value});
+$('tOsc').onchange=e=>applySet({osc:e.target.checked});
+$('rAmp').oninput=e=>applySet({amp:+e.target.value});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  applySet(PRESETS[b.dataset.preset]);
+  document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('hot'));
+  b.classList.add('hot');beep(660,.05);toast('Préréglage appliqué','ok');
+});
+$('bRand').onclick=()=>{
+  const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  applySet({speed:r(6,24),spin:r(-8,8),freq:r(20,80),balls:r(3,20)*10,osc:Math.random()<.5,amp:r(2,9)});
+  beep(740,.05);beep(988,.06,'triangle',.1,.06);toast('Réglages aléatoires 🎲');
+};
+$('bReset').onclick=()=>{applySet({...DEFAULTS});document.querySelectorAll('[data-preset]').forEach(x=>x.classList.remove('hot'));toast('Réglages par défaut')};
+$('bSendRaw').onclick=()=>{
+  const v=$('rawHex').value.trim();if(!v)return;
+  const parts=v.split(/[\s,]+/).map(x=>parseInt(x,16));
+  if(parts.some(x=>isNaN(x)||x<0||x>255)){toast('Hex invalide','err');return}
+  send(new Uint8Array(parts),'brut');$('rawHex').value='';
+};
+$('selWrite').onchange=e=>{const c=S.chars.find(x=>x.uuid===e.target.value);S.writeChar=c?c.char:null;log('EVT','TX → '+(c?short(c.uuid):'aucun'))};
+$('selNotify').onchange=async e=>{const c=S.chars.find(x=>x.uuid===e.target.value);if(c)try{await subscribe(c)}catch(err){log('ERR',err.message)}};
+$('bExtra').onclick=()=>{
+  const v=$('extraUuid').value.trim().toLowerCase();
+  if(!/^[0-9a-f]{4}$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v)){toast('UUID invalide','err');return}
+  S.extra=v;disconnect();toast('Re-sélectionne ton Nova dans la liste');connect();
+};
+$('bExport').onclick=()=>{
+  if(!S.hist.length){toast('Aucune séance à exporter','warn');return}
+  const rows=[['date','balles','duree_s','vitesse','effet','freq','oscillation','amplitude'],
+    ...S.hist.map(h=>[new Date(h.d).toISOString(),h.balls,Math.round(h.ms/1000),h.speed,h.spin,h.freq,h.osc?1:0,h.amp])];
+  const blob=new Blob(['\ufeff'+rows.map(r=>r.join(';')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='nova-seances.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('CSV exporté','ok');
+};
+
+/* ---------- init ---------- */
+if(!navigator.bluetooth)$('banner').classList.add('show');
+renderSet();renderHist();render();
+log('EVT','Nova Link prêt — appuie sur CONNECTER (Chrome + HTTPS requis)');
+})();
+</script>
+</body>
+</html>
